@@ -1,0 +1,39 @@
+# Managed by Terraform — InfraKit track ${track_name}
+# managed-by=terraform environment=${environment} module=${module_name}
+# This ruleset manages ONLY the module-owned table "${table_ident}".
+# It never flushes or modifies Docker or any other pre-existing ruleset.
+
+table ${family} ${table_ident}
+delete table ${family} ${table_ident}
+
+table ${family} ${table_ident} {
+  chain ${chain_name} {
+    type filter hook input priority filter; policy ${base_policy};
+
+    ct state invalid log prefix "infrakit-input-invalid-drop: " level info drop
+    ct state established,related accept
+
+%{ for iface in trusted_interfaces }
+    iifname "${iface}" accept
+%{ endfor }
+
+%{ if allow_icmp }
+    iifname { ${trusted_interface_set} } icmp type echo-request accept
+    iifname { ${trusted_interface_set} } icmpv6 type echo-request accept
+%{ endif }
+
+%{ if length(allowed_tcp_ports) > 0 }
+    tcp dport { ${join(", ", formatlist("%d", allowed_tcp_ports))} } accept
+%{ endif }
+
+%{ if length(allowed_udp_ports) > 0 }
+    udp dport { ${join(", ", formatlist("%d", allowed_udp_ports))} } accept
+%{ endif }
+
+%{ for rule in extra_rules }
+    ${rule}
+%{ endfor }
+
+    log prefix "infrakit-input-drop: " level info drop
+  }
+}

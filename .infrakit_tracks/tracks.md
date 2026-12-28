@@ -19,4 +19,8 @@ Track all infrastructure compositions and their current status.
 
 | Track | Type | Directory | Status | Created |
 |-------|------|-----------|--------|---------|
-| (none yet) | — | — | — | — |
+| `netfilter-platform-20261228-123834` | terraform-module | `./modules/netfilter-platform` | ✅ `done` | 2026-12-28 |
+| `netfilter-platform-quickfix-20261228-132542` | quick | `./modules/netfilter-platform` | ✅ `done` | 2026-12-28 |
+| `netfilter-platform-quickfix-20261228-133845` | quick | `./modules/netfilter-platform` | ✅ `done` | 2026-12-28 |
+| `netfilter-platform-quickfix-20261228-134823` | quick | `./modules/netfilter-platform` | 🔵 `initializing` | 2026-12-28 |
+| `netfilter-platform-quickfix-20261228-135021` | quick | `./modules/netfilter-platform` | ✅ `done` | 2026-12-28 |

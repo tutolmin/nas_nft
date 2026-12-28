@@ -16,13 +16,8 @@ Every managed resource MUST include these tags:
 |---------|-------|-------------|
 | `managed-by` | IaC tool name (e.g. `terraform`, `crossplane`) | Identifies the IaC tool managing this resource |
 | `environment` | Target environment name | Environment tier (e.g. `dev`, `staging`, `prod`) |
-[REQUIRED_TAGS]
 
-<!-- Add project-specific required tags here. Examples:
-| `cost-center` | Billing unit identifier | Billing allocation |
-| `team`        | Owning team name        | Owning team |
-| `project`     | Project identifier      | Project grouping |
--->
+No project-specific required tags configured.
 
 ---
 
@@ -30,12 +25,8 @@ Every managed resource MUST include these tags:
 
 | Tag Key | Description |
 |---------|-------------|
-[OPTIONAL_TAGS]
 
-<!-- Examples:
-| `owner`      | Individual owner for escalation |
-| `created-by` | CI/CD pipeline or user who created this |
--->
+No optional tags configured.
 
 ---
 

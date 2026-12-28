@@ -1,0 +1,33 @@
+#!/bin/sh
+# Managed by Terraform — InfraKit track ${track_name}
+# Dedicated netfilter-persistent plugin for the module-owned table only.
+# Never runs "flush ruleset" and never modifies Docker or other rulesets.
+set -eu
+
+RULESET="${ruleset_path}"
+FAMILY="${family}"
+TABLE="${table_ident}"
+
+case "$${1:-}" in
+  start)
+    if [ ! -r "$RULESET" ]; then
+      echo "infrakit netfilter platform: ruleset not readable: $RULESET" >&2
+      exit 1
+    fi
+    exec nft -f "$RULESET"
+    ;;
+  flush)
+    if nft list table "$FAMILY" "$TABLE" >/dev/null 2>&1; then
+      nft delete table "$FAMILY" "$TABLE"
+    fi
+    ;;
+  save)
+    # The module-owned ruleset file is the source of truth; never snapshot the
+    # full ruleset (that would capture and risk overwriting Docker rules).
+    exit 0
+    ;;
+  *)
+    echo "Usage: $0 {start|flush|save}" >&2
+    exit 1
+    ;;
+esac
