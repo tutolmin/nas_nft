@@ -36,11 +36,22 @@ module "netfilter_platform" {
 | `wireguard_interface` | `string` | no | `"mik"` | Trusted WireGuard interface name allowed like loopback. Always included in the effective trusted list. |
 | `trusted_interfaces` | `list(string)` | no | `["lo"]` | Additional interfaces allowed like loopback. Effective list is the deduplicated union of this list, `wireguard_interface`, and `lo`. |
 | `base_policy` | `string` | no | `"drop"` | Policy for the module-owned input base chain. Must be `"drop"`. |
-| `allowed_tcp_ports` | `list(number)` | no | `[51414, 9091, 8200, 2049]` | Explicitly opened TCP ports accepted globally on all incoming interfaces in the module-owned input chain. |
-| `allowed_udp_ports` | `list(number)` | no | `[51414, 1900]` | Explicitly opened UDP ports accepted globally on all incoming interfaces in the module-owned input chain. |
+| `allowed_tcp_ports` | `list(number)` | no | `[51414, 9091, 8200, 2049]` | Explicitly opened TCP ports accepted globally on all incoming interfaces in the module-owned input chain. Defaults: 51414 Transmission peer, 9091 Transmission web UI, 8200 MiniDLNA HTTP, 2049 NFS server. |
+| `allowed_udp_ports` | `list(number)` | no | `[51414, 1900]` | Explicitly opened UDP ports accepted globally on all incoming interfaces in the module-owned input chain. Defaults: 51414 Transmission peer, 1900 MiniDLNA SSDP/UPnP discovery. |
 | `allow_icmp` | `bool` | no | `false` | Allow ICMP and ICMPv6 echo requests on trusted paths (trusted interfaces). |
 | `enable_persistence` | `bool` | no | `true` | Manage the dedicated netfilter-persistent boot plugin loading only the module-owned ruleset. |
 | `extra_nft_rules` | `list(string)` | no | `[]` | Additional validated single-line nftables rule expressions confined to the module-owned input chain. |
+
+### Default port rationale
+
+| Protocol | Port | Service / purpose |
+|----------|------|-------------------|
+| TCP | `51414` | Transmission peer listening port (BitTorrent peer traffic) |
+| TCP | `9091` | Transmission web/RPC interface |
+| TCP | `8200` | MiniDLNA HTTP media server |
+| TCP | `2049` | NFS server (NFSv3/v4 TCP traffic) |
+| UDP | `51414` | Transmission peer listening port (BitTorrent peer traffic) |
+| UDP | `1900` | MiniDLNA SSDP/UPnP discovery |
 
 ## Outputs
 

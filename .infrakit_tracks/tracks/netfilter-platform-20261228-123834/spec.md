@@ -13,7 +13,15 @@ Greenfield (Create new)
 ## How It Should Work
 The module provisions a dedicated managed nftables table on the local host with an `inet` family base chain using a default `DROP` policy for restricting input traffic only; output and forward traffic remain unrestricted, and pre-existing base chains are never modified. Established/related connections are accepted, invalid packets are dropped, and loopback plus the WireGuard interface (`mik` by default) are treated as trusted interfaces with traffic allowed just like loopback.
 
-Docker-managed chains and rules (created by Docker's iptables-nft integration) and any other pre-existing rulesets must remain completely untouched: the module never flushes, deletes, or rewrites existing tables/rules created by Docker or any other component. All module rules live exclusively in module-owned, dedicated nftables tables. Persistence is implemented by loading only the module-owned ruleset snippet (recreating/updating only the module's own table) via netfilter-persistent, never via `flush ruleset` or any full-ruleset restoration. Boot ordering with Docker is handled safely so the module's load neither races with nor overwrites Docker's rules. The module optionally installs/enables netfilter-persistent boot configuration and exposes variables for explicitly opening TCP/UDP ports and appending future restrictive/allow rules. Ruleset changes are validated with `nft -c -f` before being loaded atomically from the module-owned file, with backup of the previous module-owned ruleset for rollback on failure. By default no ports are opened and only trusted-interface/established/related traffic is allowed.
+Docker-managed chains and rules (created by Docker's iptables-nft integration) and any other pre-existing rulesets must remain completely untouched: the module never flushes, deletes, or rewrites existing tables/rules created by Docker or any other component. All module rules live exclusively in module-owned, dedicated nftables tables. Persistence is implemented by loading only the module-owned ruleset snippet (recreating/updating only the module's own table) via netfilter-persistent, never via `flush ruleset` or any full-ruleset restoration. Boot ordering with Docker is handled safely so the module's load neither races with nor overwrites Docker's rules. The module optionally installs/enables netfilter-persistent boot configuration and exposes variables for explicitly opening TCP/UDP ports and appending future restrictive/allow rules. Ruleset changes are validated with `nft -c -f` before being loaded atomically from the module-owned file, with backup of the previous module-owned ruleset for rollback on failure.
+
+By default, only the trusted-interface/established/related traffic and the explicitly documented service ports are allowed; all other input traffic remains logged and dropped. Default allowed ports and their purposes:
+- TCP `51414` — Transmission peer listening port (BitTorrent peer traffic).
+- TCP `9091` — Transmission web/RPC interface.
+- TCP `8200` — MiniDLNA HTTP media server interface.
+- TCP `2049` — NFS server (NFSv3/v4 TCP traffic).
+- UDP `51414` — Transmission peer listening port (BitTorrent peer traffic).
+- UDP `1900` — MiniDLNA SSDP/UPnP discovery.
 
 ## User Inputs (Parameters)
 | Parameter | Type | Required | Default | Description |
@@ -21,8 +29,8 @@ Docker-managed chains and rules (created by Docker's iptables-nft integration) a
 | `wireguard_interface` | `string` | no | `"mik"` | Trusted WireGuard interface name allowed like loopback |
 | `trusted_interfaces` | `list(string)` | no | `["lo"]` | Additional interfaces whose traffic is allowed like loopback; effective list is the deduplicated union of this and `wireguard_interface` (and `lo` is always included) |
 | `base_policy` | `string` | no | `"drop"` | Default policy for the module-managed input base chain; must be `"drop"` (validated, never `"accept"`). Output and forward traffic are unrestricted and pre-existing base chains are never modified |
-| `allowed_tcp_ports` | `list(number)` | no | `[]` | Explicitly opened TCP ports, accepted globally from all incoming interfaces on the module-owned input chain; empty by default |
-| `allowed_udp_ports` | `list(number)` | no | `[]` | Explicitly opened UDP ports, accepted globally from all incoming interfaces on the module-owned input chain; empty by default |
+| `allowed_tcp_ports` | `list(number)` | no | `[51414, 9091, 8200, 2049]` | Explicitly opened TCP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults: 51414 Transmission peer, 9091 Transmission web UI, 8200 MiniDLNA HTTP, 2049 NFS server |
+| `allowed_udp_ports` | `list(number)` | no | `[51414, 1900]` | Explicitly opened UDP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults: 51414 Transmission peer, 1900 MiniDLNA SSDP/UPnP discovery |
 | `allow_icmp` | `bool` | no | `false` | Whether to allow ICMP echo on trusted paths |
 | `enable_persistence` | `bool` | no | `true` | Whether to manage netfilter-persistent boot loading |
 | `extra_nft_rules` | `list(string)` | no | `[]` | Additional nftables rule expressions confined to the module-owned table/chain for future restrictions/allows; validated to reject `flush`/delete on base chains or existing rulesets |
@@ -33,7 +41,7 @@ Docker-managed chains and rules (created by Docker's iptables-nft integration) a
 | `table_name` | `string` | Name of the managed nftables table (e.g. `inet infrakit_filter`) |
 | `managed_chains` | `list(string)` | List of chains created/owned by the module |
 | `trusted_interfaces` | `list(string)` | Effective list of trusted interfaces (`lo`, `mik`, etc.) |
-| `allowed_ports` | `object({tcp=list(number), udp=list(number)})` | Effective opened TCP/UDP ports (empty by default) |
+| `allowed_ports` | `object({tcp=list(number), udp=list(number)})` | Effective opened TCP/UDP ports (defaults: TCP `[51414, 9091, 8200, 2049]`, UDP `[51414, 1900]`) |
 | `persistence_enabled` | `bool` | Whether netfilter-persistent boot loading is configured |
 | `docker_coexistence_verified` | `bool` | Whether Docker rules/chains were detected and preserved |
 | `ruleset_path` | `string` | Path where the managed nftables ruleset file is written |
@@ -46,7 +54,7 @@ Docker-managed chains and rules (created by Docker's iptables-nft integration) a
 - Allow WireGuard traffic on the `mik` interface (configurable via `wireguard_interface`) just like loopback
 - Never touch any existing ruleset created by Docker or any other component; all module rules live in module-owned tables
 - Persistent rules loaded at boot using module-owned snippets only, without `flush ruleset` or clobbering Docker-created rules
-- No ports opened unless explicitly configured via `allowed_tcp_ports` / `allowed_udp_ports`; configured ports are accepted globally across all incoming interfaces (caller is responsible for intentionally exposing them)
+- No ports opened unless explicitly configured via `allowed_tcp_ports` / `allowed_udp_ports` (including the documented defaults); configured ports are accepted globally across all incoming interfaces (caller is responsible for intentionally exposing them), and each default port's purpose is documented above
 - No hardcoded secrets or credentials
 
 ## Configuration Constraints
@@ -65,7 +73,7 @@ Docker-managed chains and rules (created by Docker's iptables-nft integration) a
 - Changes to netfilter-persistent must preserve Docker rules when reloading rulesets
 
 ## Acceptance Criteria
-- [ ] Caller can use module with default variables only (no ports opened, `lo` and `mik` trusted)
+- [ ] Caller can use module with default variables only (only documented default ports opened, `lo` and `mik` trusted)
 - [ ] Default DROP policy enforced on the module-owned input base chain; output and forward remain unrestricted; `accept` rejected by validation
 - [ ] Pre-existing base chains (Docker or other) are never modified
 - [ ] Docker forwarded traffic and host outbound traffic are unaffected by the module

@@ -32,7 +32,7 @@ variable "base_policy" {
 }
 
 variable "allowed_tcp_ports" {
-  description = "Explicitly opened TCP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults to [51414, 9091, 8200, 2049]."
+  description = "Explicitly opened TCP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults to [51414, 9091, 8200, 2049]: 51414 Transmission peer, 9091 Transmission web UI, 8200 MiniDLNA HTTP, 2049 NFS server."
   type        = list(number)
   default     = [51414, 9091, 8200, 2049]
 
@@ -43,7 +43,7 @@ variable "allowed_tcp_ports" {
 }
 
 variable "allowed_udp_ports" {
-  description = "Explicitly opened UDP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults to [51414, 1900]."
+  description = "Explicitly opened UDP ports, accepted globally from all incoming interfaces on the module-owned input chain. Defaults to [51414, 1900]: 51414 Transmission peer, 1900 MiniDLNA SSDP/UPnP discovery."
   type        = list(number)
   default     = [51414, 1900]
 
